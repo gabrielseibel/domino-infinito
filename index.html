@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#15132a">
+<title>Dominó Infinito · AR</title>
+<meta name="description" content="Enfileire centenas de dominós no chão da sua casa com realidade aumentada e derrube tudo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#15132a;--bg2:#221d45;--ink:#fdf7ff;--muted:#bdb5e0;--pink:#ff5fa2;--yellow:#ffd23f;--cyan:#3fe0ff;--panel:rgba(17,14,38,.78)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:600 16px/1.45 Outfit,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+body.ar,body.ar html{background:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+button{font:800 16px Outfit,system-ui,sans-serif;border:0;border-radius:14px;min-height:48px;padding:0 18px;cursor:pointer;color:var(--bg);touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--yellow);box-shadow:0 5px 0 #b38a10}
+.primary:active:not(:disabled){transform:translateY(3px);box-shadow:0 2px 0 #b38a10}
+.ghost{background:transparent;color:var(--ink);border:2px solid rgba(253,247,255,.3)}
+
+/* tela inicial */
+#start{position:fixed;inset:0;overflow-y:auto;z-index:5;padding:max(18px,env(safe-area-inset-top)) 20px 28px;
+  background:radial-gradient(110% 60% at 50% 0%,#3a2b7a 0%,var(--bg2) 42%,var(--bg) 100%)}
+.wrap{max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+#art{width:100%;height:auto;display:block}
+h1{font:400 clamp(38px,11vw,52px)/.95 Bungee,system-ui,sans-serif;margin:0;color:var(--ink);letter-spacing:.5px}
+h1 span{display:block;color:var(--pink);text-shadow:0 4px 0 #7d1c4a}
+.lead{margin:0;font-size:17px;color:#e5def8;font-weight:400}
+ol{margin:0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:s}
+ol li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;font-size:15px;color:#e5def8;font-weight:400}
+ol li::before{content:counter(s);width:30px;height:30px;border-radius:9px;background:rgba(255,95,162,.18);color:var(--pink);display:grid;place-items:center;font:400 15px Bungee,sans-serif}
+.label{font-size:13px;color:var(--muted);margin:0 0 -8px;text-transform:uppercase;letter-spacing:.08em;font-weight:800}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;background:rgba(0,0,0,.28);padding:5px;border-radius:16px}
+.seg button{background:transparent;color:#e5def8;min-height:44px;font-size:15px;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.actions{display:grid;gap:10px}
+#note{font-size:13px;color:var(--muted);margin:0;text-align:center;font-weight:400}
+#note.warn{color:#ffb0c8}
+#best{text-align:center;margin:0;font-size:14px;color:var(--yellow)}
+.credit{text-align:center;font-size:12px;color:#aaa3cf;margin:4px 0 0;font-weight:400}
+
+/* HUD */
+#hud{position:fixed;inset:0;z-index:4;pointer-events:none;font-family:Outfit,system-ui,sans-serif}
+#hud[hidden]{display:none}
+.top{position:absolute;top:max(12px,env(safe-area-inset-top));left:12px;right:12px;display:flex;gap:8px;align-items:center}
+.pill{background:var(--panel);color:var(--ink);border-radius:999px;padding:7px 14px;font:400 17px Bungee,sans-serif;white-space:nowrap;backdrop-filter:blur(6px)}
+#count{color:var(--yellow)}
+#slowTag{color:var(--cyan);font-size:13px}
+#slowTag[hidden]{display:none}
+#exit{margin-left:auto;pointer-events:auto;background:var(--panel);color:var(--ink);min-height:42px;padding:0 16px;font-size:15px}
+#hint{position:absolute;left:14px;right:14px;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 76px);text-align:center;transition:opacity .25s}
+#hint p{display:inline-block;margin:0;background:var(--panel);padding:10px 16px;border-radius:14px;font-size:15px;max-width:380px;font-weight:400;backdrop-filter:blur(6px)}
+#hint.off{opacity:0}
+.bar{position:absolute;left:10px;right:10px;bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:8px;justify-content:center;pointer-events:none}
+.bar>*{pointer-events:auto}
+.bar[hidden]{display:none}
+.bar button{min-height:52px;padding:0 14px;font-size:15px;background:var(--panel);color:var(--ink);backdrop-filter:blur(6px)}
+.bar button.primary{background:var(--yellow);color:var(--bg);min-width:120px;font-size:17px}
+.bar button[aria-pressed=true]{background:var(--cyan);color:var(--bg)}
+.bar .ic{font-size:19px;line-height:1;display:block}
+.bar .tx{font-size:12px;display:block;margin-top:2px}
+#banner{position:absolute;top:30%;left:0;right:0;text-align:center;font:400 clamp(32px,10vw,50px) Bungee,sans-serif;color:var(--yellow);text-shadow:0 4px 0 #7a5a06,0 0 28px rgba(0,0,0,.55);opacity:0;transform:scale(.7);transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+#banner.show{opacity:1;transform:scale(1)}
+#over{position:absolute;inset:0;display:grid;place-items:end center;padding:20px 16px max(20px,env(safe-area-inset-bottom));pointer-events:none}
+#over[hidden]{display:none}
+.card{pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:22px;padding:20px;max-width:360px;width:100%;display:grid;gap:10px;text-align:center;box-shadow:0 10px 0 rgba(0,0,0,.3)}
+.card h2{margin:0;font:400 28px/1.05 Bungee,sans-serif;color:var(--pink)}
+.card p{margin:0 0 4px;font-weight:400}
+.card .ghost{color:var(--bg);border-color:rgba(21,19,42,.2)}
+.card .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media (prefers-reduced-motion:reduce){#banner{transition:opacity .2s}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<section id="start">
+  <div class="wrap">
+    <svg id="art" viewBox="0 0 400 200" aria-hidden="true">
+      <defs>
+        <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d2560"/><stop offset="1" stop-color="#1a1638"/></linearGradient>
+      </defs>
+      <path d="M0 120H400V200H0Z" fill="url(#fl)"/>
+      <g id="row"></g>
+    </svg>
+    <h1>Dominó <span>Infinito</span></h1>
+    <p class="lead">Desenhe com o dedo no chão da sua casa, enfileire centenas de dominós em realidade aumentada e derrube tudo de uma vez.</p>
+    <ol>
+      <li><span>Aponte para o chão e mova o celular devagar até aparecerem pontinhos.</span></li>
+      <li><span>Arraste o dedo pela tela para enfileirar dominós. Solte e arraste de novo perto do último para continuar.</span></li>
+      <li><span>Toque em <b>Derrubar</b> e assista. Depois é só levantar tudo de novo.</span></li>
+    </ol>
+    <p class="label">Tamanho das peças</p>
+    <div class="seg" role="group" aria-label="Tamanho das peças">
+      <button id="szN" aria-pressed="true">Iguais</button>
+      <button id="szG" aria-pressed="false">Crescentes</button>
+    </div>
+    <p class="label">Cores</p>
+    <div class="seg" role="group" aria-label="Cores">
+      <button data-pal="rainbow" aria-pressed="true">Arco-íris</button>
+      <button data-pal="neon" aria-pressed="false">Neon</button>
+      <button data-pal="wood" aria-pressed="false">Madeira</button>
+    </div>
+    <div class="actions">
+      <button id="go" class="primary" disabled>Carregando física…</button>
+      <button id="demo" class="ghost" disabled>Testar sem câmera</button>
+    </div>
+    <p id="note">Funciona no Chrome para Android com o Google Play Services para AR instalado.</p>
+    <p id="best" hidden></p>
+    <p class="credit">three.js · Rapier · WebXR</p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <div class="top ui">
+    <div class="pill" id="count">0 peças</div>
+    <div class="pill" id="slowTag" hidden>Câmera lenta</div>
+    <button id="exit">Sair</button>
+  </div>
+  <div id="hint"><p id="hintText"></p></div>
+  <div id="banner"></div>
+  <div class="bar ui" id="barBuild">
+    <button id="undo" aria-label="Desfazer"><span class="ic">↶</span><span class="tx">Desfazer</span></button>
+    <button id="spiral" aria-label="Espiral"><span class="ic">◎</span><span class="tx">Espiral</span></button>
+    <button id="clear" aria-label="Limpar"><span class="ic">✕</span><span class="tx">Limpar</span></button>
+    <button id="topple" class="primary" disabled>Derrubar!</button>
+  </div>
+  <div class="bar ui" id="barRun" hidden>
+    <button id="slow" aria-pressed="false"><span class="ic">◷</span><span class="tx">Câmera lenta</span></button>
+    <button id="reset2" class="primary">Levantar</button>
+  </div>
+  <div id="over" hidden>
+    <div class="card ui">
+      <h2 id="resTitle">Que cascata!</h2>
+      <p id="final"></p>
+      <button id="again" class="primary">Levantar de novo</button>
+      <div class="row">
+        <button id="replaySlow" class="ghost">Em câmera lenta</button>
+        <button id="fresh" class="ghost">Novo desenho</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="./app.js"></script>
+</body>
+</html>
